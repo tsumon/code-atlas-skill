@@ -1,0 +1,286 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/tsumon/code-atlas-skill/schemas/atlas.schema.json",
+  "title": "Code Atlas Dataset Schema",
+  "description": "Executable JSON Schema encoding references/data-schema.md for code-atlas atlas-data.json inputs.",
+  "type": "object",
+  "required": ["project", "tabs"],
+  "properties": {
+    "project": {
+      "type": "object",
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "monogram": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "version": { "type": "string" },
+        "commit": { "type": "string" },
+        "repoUrl": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "tabs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/tab" }
+    },
+    "interviewBrief": {
+      "$ref": "#/$defs/interviewBrief"
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "category": {
+      "type": "string",
+      "enum": ["entry", "core", "storage", "security", "queue", "external"]
+    },
+    "side": {
+      "type": "string",
+      "enum": ["top", "bottom", "left", "right"]
+    },
+    "lineRange": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "integer", "minimum": 1 },
+        { "type": "integer", "minimum": 1 }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "annotations": {
+      "type": "object",
+      "patternProperties": {
+        "^[1-9][0-9]*$": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "fileEntry": {
+      "type": "object",
+      "required": ["id", "codeLines"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "path": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "startLine": { "type": "integer", "minimum": 1 },
+        "codeLines": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "annotations": { "$ref": "#/$defs/annotations" }
+      },
+      "additionalProperties": true
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "title", "category"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "badge": { "type": "string" },
+        "title": { "type": "string", "minLength": 1 },
+        "subtitle": { "type": "string" },
+        "loc": { "type": "string" },
+        "tag": { "type": "string" },
+        "category": { "$ref": "#/$defs/category" },
+        "col": { "type": "integer", "minimum": 0 },
+        "row": { "type": "integer", "minimum": 0 },
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      },
+      "additionalProperties": true
+    },
+    "edge": {
+      "type": "object",
+      "required": ["from", "to"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "from": { "type": "string", "minLength": 1 },
+        "to": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" },
+        "dashed": { "type": "boolean" },
+        "fromSide": { "$ref": "#/$defs/side" },
+        "toSide": { "$ref": "#/$defs/side" },
+        "curveOffset": { "type": "number" },
+        "labelOffset": {
+          "type": "array",
+          "prefixItems": [{ "type": "number" }, { "type": "number" }],
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": true
+    },
+    "insights": {
+      "type": "object",
+      "required": ["mechanism", "pitfalls", "interview"],
+      "properties": {
+        "mechanism": { "type": "string", "minLength": 1 },
+        "pitfalls": { "type": "string", "minLength": 1 },
+        "interview": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "dataFlowEndpoint": {
+      "type": "object",
+      "required": ["struct", "sample"],
+      "properties": {
+        "struct": { "type": "string", "minLength": 1 },
+        "sample": {}
+      },
+      "additionalProperties": true
+    },
+    "dataFlow": {
+      "type": "object",
+      "required": ["input", "transform", "output"],
+      "properties": {
+        "input": { "$ref": "#/$defs/dataFlowEndpoint" },
+        "transform": { "type": "string", "minLength": 1 },
+        "output": { "$ref": "#/$defs/dataFlowEndpoint" }
+      },
+      "additionalProperties": true
+    },
+    "quiz": {
+      "type": "object",
+      "required": ["question", "options", "answerIndex"],
+      "properties": {
+        "question": { "type": "string", "minLength": 1 },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "answerIndex": { "type": "integer", "minimum": 0 },
+        "explanation": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "step": {
+      "type": "object",
+      "required": ["title", "lines", "nodeIds", "insights"],
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "shortTitle": { "type": "string" },
+        "fileId": { "type": "string", "minLength": 1 },
+        "lines": { "$ref": "#/$defs/lineRange" },
+        "realLines": { "$ref": "#/$defs/lineRange" },
+        "nodeIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "edgeIds": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "insights": { "$ref": "#/$defs/insights" },
+        "dataFlow": { "$ref": "#/$defs/dataFlow" },
+        "quiz": { "$ref": "#/$defs/quiz" }
+      },
+      "additionalProperties": true
+    },
+    "phase": {
+      "type": "object",
+      "required": ["col", "label"],
+      "properties": {
+        "col": { "type": "integer", "minimum": 0 },
+        "label": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": true
+    },
+    "lane": {
+      "type": "object",
+      "required": ["row", "label"],
+      "properties": {
+        "row": { "type": "integer", "minimum": 0 },
+        "label": { "type": "string", "minLength": 1 },
+        "color": { "$ref": "#/$defs/category" }
+      },
+      "additionalProperties": true
+    },
+    "tab": {
+      "type": "object",
+      "required": ["label", "mode", "graphTitle", "nodes", "edges", "steps"],
+      "anyOf": [
+        { "required": ["codeLines"] },
+        { "required": ["files"] }
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "mode": { "type": "string", "enum": ["tree", "code"] },
+        "filePath": { "type": "string" },
+        "fileSubtitle": { "type": "string" },
+        "startLine": { "type": "integer", "minimum": 1 },
+        "codeLines": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "annotations": { "$ref": "#/$defs/annotations" },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/fileEntry" }
+        },
+        "graphTitle": { "type": "string", "minLength": 1 },
+        "graphSubtitle": { "type": "string" },
+        "phases": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/phase" }
+        },
+        "lanes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/lane" }
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/node" }
+        },
+        "edges": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/edge" }
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/step" }
+        }
+      },
+      "additionalProperties": true
+    },
+    "interviewBrief": {
+      "type": "object",
+      "properties": {
+        "pitchSegments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["time", "title", "summary"],
+            "properties": {
+              "time": { "type": "string", "minLength": 1 },
+              "title": { "type": "string", "minLength": 1 },
+              "summary": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": true
+          }
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["q", "a"],
+            "properties": {
+              "q": { "type": "string", "minLength": 1 },
+              "a": { "type": "string", "minLength": 1 },
+              "tabIdx": { "type": "integer", "minimum": 0 },
+              "stepIdx": { "type": "integer", "minimum": 0 }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

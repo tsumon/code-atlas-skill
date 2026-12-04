@@ -40,7 +40,7 @@
 左侧为经 `scan_repo.py` 扫描生成的完整中文备注目录树（支持实时过滤与一键复制），右侧为可缩放拖拽的 SVG 架构全景图，底部随步进同步切换三栏精讲与一键导出笔记：
 
 <p align="center">
-  <img src="./docs/assets/preview-dark-tree.png" alt="Code Atlas 深色主题 - WeKnora 项目目录与 9 大架构模块全景图" width="100%" />
+  <img src="./docs/assets/preview-dark-tree.webp" alt="Code Atlas 深色主题 - WeKnora 项目目录与 9 大架构模块全景图" width="100%" />
 </p>
 
 ### 2. 跨多文件真实链路 · 自动切文件 + `↗ GitHub 原文` 直达
@@ -48,7 +48,7 @@
 单专题 Tab 支持挂载多个真实源文件（如 `composite.go` → `rerank.go` → `mmr.go`），步进或点击节点时自动切换左侧文件并高亮真实行号，一键直达 GitHub 对应 Commit 源码行：
 
 <p align="center">
-  <img src="./docs/assets/preview-dark-code.png" alt="Code Atlas 深色主题 - WeKnora 跨多文件 RAG 与精排源码链路" width="100%" />
+  <img src="./docs/assets/preview-dark-code.webp" alt="Code Atlas 深色主题 - WeKnora 跨多文件 RAG 与精排源码链路" width="100%" />
 </p>
 
 ### 3. 日间浅色主题 · ReAct Agent 读写屏障并发执行
@@ -56,7 +56,7 @@
 一键切换 `☀️ 浅色 / 🌙 深色` 双套主题，支持 `⬇ SVG` 矢量图导出、`📝 导出笔记`（Markdown 面试精讲）与 `🔗` URL Hash 步骤直达分享：
 
 <p align="center">
-  <img src="./docs/assets/preview-light-agent.png" alt="Code Atlas 浅色主题 - WeKnora ReAct Agent 读写屏障并发源码" width="100%" />
+  <img src="./docs/assets/preview-light-agent.webp" alt="Code Atlas 浅色主题 - WeKnora ReAct Agent 读写屏障并发源码" width="100%" />
 </p>
 
 ---
