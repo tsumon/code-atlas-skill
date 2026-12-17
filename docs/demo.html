@@ -2102,7 +2102,10 @@
           realEnd = base + step.lines[1];
         }
         const hash = realStart ? `#L${realStart}${realEnd && realEnd !== realStart ? "-L" + realEnd : ""}` : "";
-        return `${repoUrl}/blob/${encodeURIComponent(ref)}/${fileObj.path}${hash}`;
+        // Encode each filename segment without losing directory separators or Markdown link boundaries.
+        const path = fileObj.path.split("/").map(encodeURIComponent).join("/")
+          .replace(/\(/g, "%28").replace(/\)/g, "%29");
+        return `${repoUrl}/blob/${encodeURIComponent(ref)}/${path}${hash}`;
       }
 
       function syncUrlHash() {
