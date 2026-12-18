@@ -59,3 +59,64 @@ for (const file of ['skills/code-atlas/assets/template.html', 'docs/index.html',
     });
   }
 }
+
+for (const file of ['skills/code-atlas/assets/template.html', 'docs/index.html', 'docs/demo.html']) {
+  test(file + ': global search preserves uncovered source destinations and authored steps', () => {
+    const html = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    const source = ['getTabFiles', 'runGlobalSearch', 'openSearchResult']
+      .map((name) => templateFunction(html, name)).join('\n');
+    const files = [
+      { id: 'api', path: 'api.py', codeLines: ['api = True'] },
+      { id: 'worker', path: 'worker.py', startLine: 40, codeLines: ['covered_marker', 'uncovered_target'] },
+    ];
+    const tabs = [
+      { label: 'Other', steps: [] },
+      { label: 'Worker', files, steps: [
+        { fileId: 'api', title: 'API overview', lines: [1, 1] },
+        { fileId: 'worker', title: 'Worker overview', lines: [1, 1] },
+      ] },
+    ];
+    const state = { tabIdx: 0, stepIdx: 0, filterText: 'hide', searchLine: null };
+    const calls = [];
+    const input = { value: 'hide' };
+    const results = {
+      children: [],
+      set innerHTML(_) { this.children = []; },
+      appendChild(child) { this.children.push(child); },
+    };
+    const { runGlobalSearch } = runInNewContext(source + '\n({ runGlobalSearch });', {
+      DATA: { tabs }, state, elSearchResults: results, elFilterInput: input,
+      document: { createElement: () => ({}) },
+      escapeHtml: String,
+      closeSearchModal() {},
+      stopAutoplay() {},
+      selectTab(tIdx, sIdx = 0) { state.tabIdx = tIdx; state.stepIdx = sIdx; calls.push(['tab', tIdx, sIdx]); },
+      selectStep(sIdx) { state.stepIdx = sIdx; calls.push(['step', sIdx]); },
+      renderFileTabs() {},
+      renderCodePane() { calls.push(['source', state.activeFileId, state.searchLine]); },
+    });
+    function click(query) {
+      runGlobalSearch(query);
+      assert.equal(results.children.length, 1);
+      results.children[0].onclick();
+    }
+    click('uncovered_target');
+    assert.match(results.children[0].innerHTML, /Worker · L41/);
+    assert.deepEqual(calls, [['tab', 1, 0], ['source', 'worker', 2]]);
+    assert.equal(input.value, '');
+    assert.equal(state.filterText, '');
+    calls.length = 0;
+    state.stepIdx = 1;
+    click('uncovered_target');
+    assert.deepEqual(calls, [['source', 'worker', 2]]);
+    assert.equal(state.stepIdx, 1);
+    calls.length = 0;
+    click('covered_marker');
+    assert.deepEqual(calls, [['step', 1]]);
+    calls.length = 0;
+    click('API overview');
+    assert.deepEqual(calls, [['step', 0]]);
+    runGlobalSearch('missing');
+    assert.deepEqual(results.children, []);
+  });
+}

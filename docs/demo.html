@@ -1956,6 +1956,7 @@
         tabIdx: 0,
         stepIdx: 0,
         activeFileId: null,
+        searchLine: null,
         drawerMode: "insights",
         quizAnswers: {},
         filterText: "",
@@ -2378,6 +2379,7 @@
           btn.textContent = shortName;
           btn.title = f.path;
           btn.onclick = () => {
+            state.searchLine = null;
             state.activeFileId = f.id;
             const matchingStepIdx = tab.steps.findIndex((s) => (s.fileId || files[0].id) === f.id);
             if (matchingStepIdx >= 0 && getStepFile(tab, getCurrentStep()).id !== f.id) {
@@ -2415,7 +2417,9 @@
         const displayEnd = baseOffset + lines.length;
         elMetaFile.textContent = `${fileObj.path}${fileObj.subtitle ? " · " + fileObj.subtitle : ""} (L${baseOffset + 1}-L${displayEnd})`;
 
-        const ghUrl = buildGitHubSourceUrl(tab, fileObj, isStepFileVisible ? step : null);
+        const { searchLine } = state;
+        const source = searchLine === null ? (isStepFileVisible ? step : null) : { lines: [searchLine, searchLine] };
+        const ghUrl = buildGitHubSourceUrl(tab, fileObj, source);
         if (ghUrl) {
           elGhSourceLink.href = ghUrl;
           elGhSourceLink.style.display = "inline-flex";
@@ -2427,7 +2431,9 @@
           ? `L${step.realLines[0]}-L${step.realLines[1]}`
           : `L${baseOffset + startL}-L${baseOffset + endL}`;
 
-        elMetaSync.textContent = state.syncSource === "node"
+        elMetaSync.textContent = searchLine !== null
+          ? `搜索结果定位到 L${baseOffset + searchLine}`
+          : state.syncSource === "node"
           ? `已从右侧节点「${step.title}」定位到 ${displayRange}`
           : `当前步骤「${step.title}」定位到 ${displayRange}`;
 
@@ -2447,11 +2453,11 @@
         lines.forEach((raw, idx) => {
           const ln = idx + 1;
           const shownNum = baseOffset + ln;
-          const isActive = isStepFileVisible && ln >= startL && ln <= endL;
+          const isActive = searchLine === null ? isStepFileVisible && ln >= startL && ln <= endL : ln === searchLine;
           const plainNote = (hasNotes && state.showAnnotations) ? noteMap[String(ln)] : null;
           const matchesFilter = !q || raw.toLowerCase().includes(q) || (plainNote && plainNote.toLowerCase().includes(q));
 
-          if (isStepFileVisible && ln === startL && !q) {
+          if (searchLine === null && isStepFileVisible && ln === startL && !q) {
             const banner = document.createElement("div");
             banner.className = "step-inline-banner";
             banner.textContent = `↔ Step ${state.stepIdx + 1} · ${step.title} (${displayRange})`;
@@ -2478,7 +2484,7 @@
 
           row.onclick = () => {
             const mapped = lineToStep[ln];
-            if (mapped !== undefined && mapped !== state.stepIdx) {
+            if (mapped !== undefined && (state.searchLine !== null || mapped !== state.stepIdx)) {
               state.syncSource = "code";
               selectStep(mapped, { scrollCode: false });
             }
@@ -2956,6 +2962,7 @@
       function selectTab(idx, initialStep = 0) {
         stopAutoplay();
         state.tabIdx = idx;
+        state.searchLine = null;
         state.stepIdx = Math.max(0, Math.min(DATA.tabs[idx].steps.length - 1, initialStep));
         state.activeFileId = getStepFile(DATA.tabs[idx], DATA.tabs[idx].steps[state.stepIdx]).id;
         state.filterText = "";
@@ -2976,6 +2983,7 @@
       function selectStep(idx, opts = { scrollCode: true }) {
         const tab = getCurrentTab();
         const total = tab.steps.length;
+        state.searchLine = null;
         state.stepIdx = Math.max(0, Math.min(total - 1, idx));
         state.activeFileId = getStepFile(tab, tab.steps[state.stepIdx]).id;
 
@@ -3141,7 +3149,9 @@
                   );
                   results.push({
                     tIdx,
-                    sIdx: matchedStep >= 0 ? matchedStep : 0,
+                    sIdx: matchedStep,
+                    fileId: f.id,
+                    line: ln,
                     tabLabel: `${tab.label} · L${base + ln}`,
                     title: f.path,
                     snippet: line.trim()
@@ -3170,15 +3180,32 @@
           `;
           div.onclick = () => {
             closeSearchModal();
-            if (item.tIdx !== state.tabIdx) {
-              selectTab(item.tIdx, item.sIdx);
-            } else {
-              state.syncSource = "search";
-              selectStep(item.sIdx);
-            }
+            openSearchResult(item);
           };
           elSearchResults.appendChild(div);
         });
+      }
+
+      function openSearchResult(item) {
+        if (item.sIdx >= 0) {
+          if (item.tIdx !== state.tabIdx) {
+            selectTab(item.tIdx, item.sIdx);
+          } else {
+            state.syncSource = "search";
+            selectStep(item.sIdx);
+          }
+          return;
+        }
+
+        // A source-only result has no authored step. Move just the code pane.
+        stopAutoplay();
+        if (item.tIdx !== state.tabIdx) selectTab(item.tIdx);
+        state.activeFileId = item.fileId;
+        state.searchLine = item.line;
+        state.filterText = "";
+        elFilterInput.value = "";
+        renderFileTabs();
+        renderCodePane();
       }
 
       function openSearchModal() {
