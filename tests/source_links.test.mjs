@@ -86,7 +86,7 @@ for (const file of ['skills/code-atlas/assets/template.html', 'docs/index.html',
     };
     const { runGlobalSearch } = runInNewContext(source + '\n({ runGlobalSearch });', {
       DATA: { tabs }, state, elSearchResults: results, elFilterInput: input,
-      document: { createElement: () => ({}) },
+      document: { createElement: (tagName) => ({ tagName }) },
       escapeHtml: String,
       closeSearchModal() {},
       stopAutoplay() {},
@@ -98,6 +98,8 @@ for (const file of ['skills/code-atlas/assets/template.html', 'docs/index.html',
     function click(query) {
       runGlobalSearch(query);
       assert.equal(results.children.length, 1);
+      assert.equal(results.children[0].tagName, "button");
+      assert.equal(results.children[0].type, "button");
       results.children[0].onclick();
     }
     click('uncovered_target');
