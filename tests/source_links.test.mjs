@@ -122,3 +122,43 @@ for (const file of ['skills/code-atlas/assets/template.html', 'docs/index.html',
     assert.deepEqual(results.children, []);
   });
 }
+
+for (const file of ['skills/code-atlas/assets/template.html', 'docs/index.html', 'docs/demo.html']) {
+  test(file + ': search isolates walkthrough keyboard navigation', () => {
+    const html = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    const handler = html.match(/^      window\.addEventListener\("keydown", \(e\) => \{\n[\s\S]*?^      \}\);/m);
+    assert.ok(handler);
+    let onKey;
+    let searchOpen = false;
+    const state = { stepIdx: 2 };
+    const steps = [];
+    let stops = 0;
+    runInNewContext(handler[0], {
+      window: { addEventListener(_, fn) { onKey = fn; } },
+      document: { activeElement: { tagName: 'BUTTON' } },
+      elSearchModal: { classList: { contains: (name) => name === 'open' && searchOpen } },
+      elBriefModal: { classList: { remove() {} } },
+      openSearchModal() { searchOpen = true; },
+      closeSearchModal() { searchOpen = false; },
+      stopAutoplay() { stops += 1; },
+      selectStep(step) { steps.push(step); state.stepIdx = step; },
+      state,
+    });
+    function press(key, ctrlKey = false) {
+      let prevented = false;
+      onKey({ key, ctrlKey, preventDefault() { prevented = true; } });
+      return prevented;
+    }
+    assert.equal(press('k', true), true);
+    assert.equal(searchOpen, true);
+    for (const key of ['ArrowLeft', 'ArrowRight', 'Enter', ' ']) assert.equal(press(key), false);
+    assert.deepEqual(steps, []);
+    assert.equal(stops, 0);
+    press('Escape');
+    assert.equal(searchOpen, false);
+    assert.equal(press('ArrowRight'), true);
+    assert.equal(press('ArrowLeft'), true);
+    assert.deepEqual(steps, [3, 2]);
+    assert.equal(stops, 2);
+  });
+}
