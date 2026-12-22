@@ -2398,7 +2398,7 @@
             <span class="search-item-snippet">${escapeHtml(item.snippet)}</span>
           `;
           button.onclick = () => {
-            closeSearchModal();
+            closeSearchModal(false);
             openSearchResult(item);
           };
           elSearchResults.appendChild(button);
@@ -2427,16 +2427,21 @@
         renderCodePane();
       }
 
-      function openSearchModal() {
+      let searchOpener = null;
+      function openSearchModal(opener = document.activeElement) {
+        if (elSearchModal.classList.contains("open")) return;
+        searchOpener = opener === document.body ? null : opener;
         elSearchModal.classList.add("open");
         elGlobalSearchInput.value = "";
         runGlobalSearch("");
-        setTimeout(() => elGlobalSearchInput.focus(), 30);
+        elGlobalSearchInput.focus();
       }
-      function closeSearchModal() {
+      function closeSearchModal(restoreOpener = true) {
         if (!elSearchModal.classList.contains("open")) return;
         elSearchModal.classList.remove("open");
-        $("btnSearch").focus();
+        const target = restoreOpener && searchOpener?.isConnected ? searchOpener : $("btnSearch");
+        searchOpener = null;
+        target.focus();
       }
 
       async function copyTextToClipboard(text, toastMsg) {
@@ -2511,7 +2516,7 @@
         requestAnimationFrame(fitGraphToView);
       };
 
-      $("btnSearch").onclick = openSearchModal;
+      $("btnSearch").onclick = (e) => openSearchModal(e.currentTarget);
       $("btnCloseSearch").onclick = closeSearchModal;
       elSearchModal.addEventListener("click", (e) => { if (e.target === elSearchModal) closeSearchModal(); });
       elGlobalSearchInput.addEventListener("input", (e) => runGlobalSearch(e.target.value));

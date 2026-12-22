@@ -162,3 +162,53 @@ for (const file of ['skills/code-atlas/assets/template.html', 'docs/index.html',
     assert.equal(stops, 2);
   });
 }
+
+for (const file of ['skills/code-atlas/assets/template.html', 'docs/index.html', 'docs/demo.html']) {
+  test(file + ': cancelling search restores the invoking control', () => {
+    const html = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    const source = ['openSearchModal', 'closeSearchModal']
+      .map((name) => templateFunction(html, name)).join('\n');
+    const document = { body: {} };
+    const control = () => ({
+      isConnected: true,
+      focus() { document.activeElement = this; },
+    });
+    const filter = control();
+    const button = control();
+    const input = control();
+    const classes = new Set();
+    const { openSearchModal, closeSearchModal } = runInNewContext(
+      'let searchOpener = null;\n' + source + '\n({ openSearchModal, closeSearchModal });',
+      {
+        document, elGlobalSearchInput: input,
+        elSearchModal: { classList: {
+          add: name => classes.add(name),
+          contains: name => classes.has(name),
+          remove: name => classes.delete(name),
+        } },
+        $: () => button, runGlobalSearch() {},
+      },
+    );
+    filter.focus();
+    openSearchModal();
+    assert.equal(document.activeElement, input);
+    openSearchModal();
+    closeSearchModal();
+    assert.equal(document.activeElement, filter);
+
+    openSearchModal(button);
+    closeSearchModal();
+    assert.equal(document.activeElement, button);
+
+    filter.focus();
+    openSearchModal();
+    closeSearchModal(false);
+    assert.equal(document.activeElement, button);
+
+    filter.focus();
+    openSearchModal();
+    filter.isConnected = false;
+    closeSearchModal();
+    assert.equal(document.activeElement, button);
+  });
+}
