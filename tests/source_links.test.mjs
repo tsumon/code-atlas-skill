@@ -113,11 +113,17 @@ for (const file of ['skills/code-atlas/assets/template.html', 'docs/index.html',
     assert.deepEqual(calls, [['source', 'worker', 2]]);
     assert.equal(state.stepIdx, 1);
     calls.length = 0;
+    state.filterText = input.value = 'unrelated filter';
     click('covered_marker');
     assert.deepEqual(calls, [['step', 1]]);
+    assert.equal(state.filterText, '');
+    assert.equal(input.value, '');
     calls.length = 0;
+    state.filterText = input.value = 'other file';
     click('API overview');
     assert.deepEqual(calls, [['step', 0]]);
+    assert.equal(state.filterText, '');
+    assert.equal(input.value, '');
     runGlobalSearch('missing');
     assert.deepEqual(results.children, []);
   });

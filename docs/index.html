@@ -3838,6 +3838,9 @@
       }
 
       function openSearchResult(item) {
+        // Reveal the selected destination even when the current code pane is filtered.
+        state.filterText = "";
+        elFilterInput.value = "";
         if (item.sIdx >= 0) {
           if (item.tIdx !== state.tabIdx) {
             selectTab(item.tIdx, item.sIdx);
@@ -3853,8 +3856,6 @@
         if (item.tIdx !== state.tabIdx) selectTab(item.tIdx);
         state.activeFileId = item.fileId;
         state.searchLine = item.line;
-        state.filterText = "";
-        elFilterInput.value = "";
         renderFileTabs();
         renderCodePane();
       }
